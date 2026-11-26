@@ -710,6 +710,37 @@ automation:
             push: {interruption-level: passive}
             tag: container-updates
 
+  - id: borg_prune_reminder
+    alias: Backup - quarterly borg prune reminder
+    description: >
+      The Hetzner borg repo is append-only, so pruning is a manual act by design
+      (unraid notes/offsite-backup.md, scripts on the VM: /root/bin/borg-prune.sh).
+      Nothing schedules it, so it was skipped Oct -> Nov 2026 (67 archives,
+      1.08 TB). Decided 2026-11-26: a quarterly reminder, not a cron prune -
+      automating it would have the VM lift append-only by itself. A followup,
+      so it waits in the inbox until done.
+    mode: single
+    trigger:
+      - platform: time
+        at: "10:00:00"
+    condition:
+      - condition: template
+        value_template: "{{ now().day == 1 and now().month in [1, 4, 7, 10] }}"
+    action:
+      - action: script.notify_eero
+        data:
+          level: followup
+          title: Borg prune due (quarterly)
+          message: >
+            Time for the quarterly prune of the Hetzner borg repo (7 daily,
+            4 weekly, 6 monthly; check, prune, compact, append-only back on).
+            On alpine-docker:
+            setsid nohup /root/bin/borg-prune.sh </dev/null >/dev/null 2>&1 &
+            then read /var/log/hetzner-borg-prune.log when it is done (borg check
+            alone takes ~35 min). Procedure: unraid notes/offsite-backup.md.
+          phone:
+            tag: borg-prune
+
   - id: backup_daily_recap
     alias: Backup - daily recap of anything unhealthy
     description: >
