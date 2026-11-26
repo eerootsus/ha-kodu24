@@ -34,8 +34,11 @@
 # entry; a YAML `notify: - platform: smtp` is imported once into an entry and
 # then raises a deprecation repair - its "Failed to initialize notification
 # service smtp" log line is that import path, not an error). The entry was
-# imported 2026-11-26 as `eero_email` (Settings -> Devices & services -> SMTP)
-# and gives `notify.eero_email`. Its settings, to recreate it by hand:
+# imported 2026-11-26 as `eero_email` (Settings -> Devices & services -> SMTP).
+# It gives the notify ENTITY `notify.eero_email_eero_thegap_ee` (one per
+# recipient), called with `notify.send_message`; the old `notify.eero_email`
+# action still works but raises a deprecation repair, so it is not used.
+# Its settings, to recreate it by hand:
 #   server 192.168.1.92, port 2525, encryption none, no login,
 #   sender ha@thegap.ee, sender name "Kodu 24", recipient eero@thegap.ee,
 #   timeout 15 (an option). verify_ssl is on but unused without TLS.
@@ -80,8 +83,10 @@ script:
               data: "{{ push_data }}"
       - if: "{{ lvl in ['followup', 'digest'] }}"
         then:
-          - action: notify.eero_email
+          - action: notify.send_message
             continue_on_error: true
+            target:
+              entity_id: notify.eero_email_eero_thegap_ee
             data:
               title: "[kodu] {{ title | trim }}"
               message: |
