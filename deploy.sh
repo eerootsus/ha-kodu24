@@ -61,6 +61,7 @@ MANIFEST=(
   "battery-monitor/   battery-monitor/      yes"
   "workshop-heating/  workshop-heating/     yes"
   "heating-pressure/  heating-pressure/     yes"
+  "notify/            notify/               yes"
   "chores/            chores/               yes"
   "themes/            themes/               no"
 )

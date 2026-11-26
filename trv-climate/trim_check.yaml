@@ -91,14 +91,15 @@ automation:
             {{ ns.l }}
       - if: "{{ wrong | count > 0 }}"
         then:
-          - action: notify.mobile_app_eeros_iphone_17
+          - action: script.notify_eero
             data:
+              level: followup
               title: "TRV trim not as set"
               message: >
                 Read back from the device: {{ wrong | join('; ') }}. To rewrite it,
                 set its input_number.trv_trim_<room> helper again (trims.yaml
                 writes and reads back); if the device value was deliberate, set the
                 helper to it.
-              data:
+              phone:
                 push:
                   thread-id: heating

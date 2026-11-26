@@ -256,13 +256,14 @@ automation:
       - condition: template
         value_template: "{{ damp | count > 0 }}"
     action:
-      - action: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: followup
           title: "Outer wall damp: {{ damp | join(', ') }}"
           message: >
             Over 75 % humidity at the outer wall on a 3-day average - mould
             conditions. Air the room, heat it, or move furniture off that wall.
-          data:
+          phone:
             tag: wall-damp
 
   - id: wall_condensation_alert
@@ -295,14 +296,15 @@ automation:
     variables:
       names: {ada: Ada tuba, lola: Lola tuba, master: Kätlyni tuba, kitchen: Köök}
     action:
-      - action: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: now
           title: "{{ names[trigger.id] }}: wall near dew point"
           message: >
             The outer wall is only {{ states('sensor.wall_dew_margin_' ~ trigger.id) }} K
             above the room air's dew point (wall RH {{ states('sensor.wall_rh_' ~ trigger.id) }} %).
             Air the room now.
-          data:
+          phone:
             push:
               interruption-level: time-sensitive
             tag: "wall-condensation-{{ trigger.id }}"

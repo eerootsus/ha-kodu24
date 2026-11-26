@@ -87,6 +87,7 @@ homeassistant:
     battery_monitor: !include battery-monitor/battery_monitor.yaml
     workshop_heating: !include workshop-heating/workshop_heating.yaml
     heating_pressure: !include heating-pressure/heating_pressure.yaml
+    notify: !include notify/notify.yaml
 
 
 pyscript:

@@ -142,14 +142,15 @@ automation:
       - choose:
           - conditions: "{{ trigger.id.endswith('_nodata') }}"
             sequence:
-              - action: notify.mobile_app_eeros_iphone_17
+              - action: script.notify_eero
                 data:
+                  level: followup
                   title: "{{ name }}: no room temperature"
                   message: >
                     {{ name }} has had no room reading for 3 h, so the below-target
                     alert cannot see it. Check the room sensors' batteries / Zigbee,
                     or if every room is silent, `ha core logs | grep room_climate`.
-                  data:
+                  phone:
                     push:
                       thread-id: heating
           - conditions: "{{ muted }}"
@@ -161,10 +162,11 @@ automation:
                     {{ name }} {{ '%.1f' | format(room) }} °C on {{ sp }} for 3 h, not pushed:
                     {{ 'boiler night setback (accepted, kitchen sags on purpose)' if setback else 'wind onto its walls ' ~ wind_onto ~ ' m/s (accepted in strong wind)' }}.
         default:
-          - action: notify.mobile_app_eeros_iphone_17
+          - action: script.notify_eero
             data:
+              level: now
               title: "{{ name }} {{ '%.1f' | format(room) }} °C, target {{ sp }}"
               message: "Short by {{ '%.1f' | format(sp - room) }} °C for 3 h. {{ cause | trim }}"
-              data:
+              phone:
                 push:
                   thread-id: heating

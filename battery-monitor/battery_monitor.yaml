@@ -140,8 +140,9 @@ automation:
           dead: "{{ state_attr('sensor.battery_attention_count','dead') | default([], true) }}"
           low: "{{ state_attr('sensor.battery_attention_count','low') | default([], true) }}"
           flagged: "{{ state_attr('sensor.battery_attention_count','flagged_low') | default([], true) }}"
-      - service: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: digest
           title: >
             Batteries: {{ dead | count }} dead, {{ low | count }} low
           message: >
@@ -152,7 +153,7 @@ automation:
             {% if flagged | count > 0 %}Flagged: {{ flagged | join(', ') }}.
             {% endif %}
             Fix the mesh before restocking — retries on a thin network are what drains these.
-          data:
+          phone:
             push:
               thread-id: batteries
 
@@ -175,8 +176,9 @@ automation:
           {{ ns.o | count > 0 }}
         for: "06:00:00"
     action:
-      - service: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: followup
           title: Safety sensor offline
           message: >
             {% set ns = namespace(o=[]) %}
@@ -190,7 +192,7 @@ automation:
             {% endfor %}
             {{ ns.o | join(', ') }} — no data for 6 h. Leak/smoke protection is off
             until this is replaced.
-          data:
+          phone:
             push:
               thread-id: batteries
               interruption-level: time-sensitive

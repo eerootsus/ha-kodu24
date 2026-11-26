@@ -399,11 +399,12 @@ automation:
 
           - conditions: "{{ trigger.json.status == 'fail' }}"
             sequence:
-              - service: notify.mobile_app_eeros_iphone_17
+              - action: script.notify_eero
                 data:
+                  level: followup
                   title: "Backup failed: {{ trigger.json.job }}"
                   message: "{{ trigger.json.detail | default('no detail reported', true) }}"
-                  data:
+                  phone:
                     push:
                       interruption-level: time-sensitive
                     # Same tag replaces the previous alert instead of stacking
@@ -425,8 +426,9 @@ automation:
         to: "off"
         for: "00:30:00"
     action:
-      - service: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: followup
           title: "HA backup needs attention"
           message: >
             {% set p = state_attr('sensor.ha_backup_copies', 'problems') %}
@@ -437,7 +439,7 @@ automation:
             {% else %}
               The copy check has not run for over 2 h - is pyscript up?
             {% endif %}
-          data:
+          phone:
             push:
               interruption-level: time-sensitive
             tag: backup-ha
@@ -471,8 +473,9 @@ automation:
                   {{ (now().timestamp() - (state_attr(ok_entity, 'timestamp') | float(0))) / 3600 }}
             - condition: template
               value_template: "{{ seen_age | float > 26 or ok_age | float > 168 }}"
-            - service: notify.mobile_app_eeros_iphone_17
+            - action: script.notify_eero
               data:
+                level: followup
                 title: "Backup silent: {{ repeat.item }}"
                 message: >
                   {% if seen_age | float > 26 %}
@@ -480,7 +483,7 @@ automation:
                   {% else %}
                     Still reporting, but no successful run in {{ (ok_age | float / 24) | round(1) }} days.
                   {% endif %}
-                data:
+                phone:
                   push:
                     interruption-level: time-sensitive
                   tag: "backup-silent-{{ repeat.item }}"
@@ -539,8 +542,9 @@ automation:
         above: 92
         id: act
     action:
-      - service: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: followup
           title: >
             Hetzner box {{ states('input_number.hetzner_box_used_percent') }}% full
           message: >
@@ -550,7 +554,7 @@ automation:
             {% else %}
               Time to plan the BX31 upgrade; still room, but the trend is one way.
             {% endif %}
-          data:
+          phone:
             push:
               interruption-level: time-sensitive
             tag: hetzner-capacity
@@ -597,8 +601,9 @@ automation:
         above: 90
         id: act
     action:
-      - service: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: followup
           title: >
             VM disk {{ states('input_number.vm_disk_used_percent') }}% full
           message: >
@@ -611,7 +616,7 @@ automation:
               Worth a look: `docker builder prune -af` reclaims the miniklubi
               build cache, which is what filled it in August 2026.
             {% endif %}
-          data:
+          phone:
             push: {interruption-level: time-sensitive}
             tag: vm-disk
 
@@ -657,8 +662,9 @@ automation:
         below: 150
         id: act
     action:
-      - service: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: followup
           title: >
             Array {{ states('input_number.array_free_gb') }} GB free ({{ states('input_number.array_used_percent') }}%)
           message: >
@@ -669,7 +675,7 @@ automation:
               About five UHD remuxes of headroom left. Time to schedule the
               array swap rather than discover it mid-download.
             {% endif %}
-          data:
+          phone:
             push: {interruption-level: time-sensitive}
             tag: array-capacity
 
@@ -692,12 +698,13 @@ automation:
         data: {value: "{{ trigger.json.count | int(0) }}"}
       - condition: template
         value_template: "{{ (trigger.json.count | int(0)) > 0 }}"
-      - service: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: digest
           title: >
             {{ trigger.json.count }} of {{ trigger.json.total }} containers have updates
           message: "{{ trigger.json.names }}"
-          data:
+          phone:
             # Not urgent — updates can wait for a convenient evening, and
             # marking them time-sensitive would devalue the alerts that are.
             push: {interruption-level: passive}
@@ -774,11 +781,12 @@ automation:
             {{ ns.p | join('; ') }}
       - condition: template
         value_template: "{{ problems | length > 0 }}"
-      - service: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: now
           title: Backups need attention
           message: "{{ problems }}"
-          data:
+          phone:
             push:
               interruption-level: time-sensitive
             tag: backup-recap

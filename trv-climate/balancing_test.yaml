@@ -220,15 +220,16 @@ script:
           rise: "{{ rise }}"
           valves_end: "{{ valves }}"
           targets_restored: "{{ targets }}"
-      - action: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: now
           title: "Balancing test '{{ run_label }}' done"
           message: >
             Rise of TRV reading after 15 / 30 min fully open (supply {{ supply_mean }} °C, {{ supply_min }}–{{ supply_max }}, outside {{ outside }} °C):
             {% for s in slugs %}
             {{ names[s] }}: +{{ rise[s].r15 }} / +{{ rise[s].r30 }}{% endfor %}
             Targets restored. Full series in sensor.balancing_test_result.
-          data:
+          phone:
             push:
               thread-id: heating
 
@@ -280,10 +281,11 @@ automation:
         then:
           - delay: 120
       - action: script.balancing_test_restore
-      - action: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: now
           title: "Balancing test interrupted"
           message: "Stopped before it finished ({{ 'HA restart' if trigger.platform == 'homeassistant' else 'script stopped' }}). TRV targets restored to {{ state_attr('sensor.balancing_test_saved_targets', 'targets') }}."
-          data:
+          phone:
             push:
               thread-id: heating

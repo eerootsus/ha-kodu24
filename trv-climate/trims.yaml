@@ -109,14 +109,15 @@ automation:
           until: "{{ (states(entity) | float(99) - want) | abs < 0.05 or repeat.index >= 3 }}"
       - if: "{{ (states(entity) | float(99) - want) | abs >= 0.05 }}"
         then:
-          - action: notify.mobile_app_eeros_iphone_17
+          - action: script.notify_eero
             data:
+              level: followup
               title: "TRV trim did not land: {{ room }}"
               message: >
                 Wrote {{ write }} to {{ entity }} three times; it reads
                 {{ states(entity) }}. The helper says {{ trim }}. The TRV may be
                 out of reach - trim_check.yaml will compare again at 03:45.
-              data:
+              phone:
                 push:
                   thread-id: heating
         else:

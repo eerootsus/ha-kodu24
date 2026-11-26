@@ -187,15 +187,16 @@ automation:
                    or (repeat.item.mode in ['open', 'shut']
                        and (repeat.item.name ~ ' TRV ise') in states('input_text.room_thermostat_status')) }}
               then:
-                - action: notify.mobile_app_eeros_iphone_17
+                - action: script.notify_eero
                   data:
+                    level: now
                     title: "Room thermostat: {{ repeat.item.name }} {{ 'on its own TRV' if repeat.item.mode == 'fallback' else 'back under HA' }}"
                     message: >
                       {% if repeat.item.mode == 'fallback' %}No room temperature for 20 min, so its
                       TRV regulates on its own head again (setpoint {{ repeat.item.want }}). Check
                       the door sensor's battery / Zigbee.{% else %}Room temperature is back
                       ({{ repeat.item.room }}); HA decides its valve again.{% endif %}
-                    data:
+                    phone:
                       push:
                         thread-id: heating
       - action: input_text.set_value

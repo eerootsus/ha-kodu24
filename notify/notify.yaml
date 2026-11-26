@@ -1,0 +1,92 @@
+# Notify Eero: one place for every alert this repo sends (2026-11-26).
+#
+# A push alone is a quick ping: if it lands when nothing can be done about it,
+# it is gone. So an alert that needs doing also goes out as an e-mail, and the
+# inbox is where it waits (and from where it goes into the Obsidian todo).
+# Every automation calls `script.notify_eero` with a level instead of a
+# notify service:
+#
+#   now       push only: acted on at once, or resolves itself (room below
+#             target, thermostat fallback, wall near dew point, test results)
+#   followup  push + e-mail: needs doing, maybe not right now (backups,
+#             capacity, a TRV that did not take a write, pressure top-up)
+#   digest    e-mail only: lists to read, not alarms (battery digest,
+#             container updates)
+#
+# `phone` is passed through as the mobile_app `data` (push: thread-id /
+# interruption-level, tag), so the lock-screen behaviour of each call is kept.
+#
+# **Alerting never depends on mail** (unraid CLAUDE.md: DMS runs on the VM it
+# would report on). Nothing that is followup is mail-only: when the VM or DMS is
+# down, the push still arrives and only the inbox copy is late or lost. Only
+# `digest` is mail-only, and nothing in it is urgent.
+#
+# Mail path: plain SMTP to DMS's internal listener on alpine-docker
+# (192.168.1.92:2525, LAN, the same way the VM's crons reach HA). It accepts
+# local delivery only, unauthenticated, so there is no account or password:
+# `ha@thegap.ee` is a From address, not a mailbox. Tested 2026-11-26: lands in
+# the INBOX, not Junk. Submission (587/465) is no use here - it expects the
+# PROXY protocol from the edge Traefik.
+#
+# The phone's entity lives here only. A new phone = change it here.
+#
+# **The SMTP side is a UI integration, not YAML** (HA 2026.11: SMTP is a config
+# entry; a YAML `notify: - platform: smtp` is imported once into an entry and
+# then raises a deprecation repair - its "Failed to initialize notification
+# service smtp" log line is that import path, not an error). The entry was
+# imported 2026-11-26 as `eero_email` (Settings -> Devices & services -> SMTP)
+# and gives `notify.eero_email`. Its settings, to recreate it by hand:
+#   server 192.168.1.92, port 2525, encryption none, no login,
+#   sender ha@thegap.ee, sender name "Kodu 24", recipient eero@thegap.ee,
+#   timeout 15 (an option). verify_ssl is on but unused without TLS.
+
+script:
+  notify_eero:
+    alias: Notify Eero
+    description: Push and/or e-mail to Eero by level (now / followup / digest). See notify/notify.yaml.
+    mode: parallel
+    max: 25
+    fields:
+      level:
+        description: "now = push only, followup = push + e-mail, digest = e-mail only"
+        example: followup
+      title:
+        description: Title (the e-mail subject gets a "[kodu] " prefix)
+      message:
+        description: Body
+      phone:
+        description: "mobile_app data passed through: push: {thread-id, interruption-level}, tag"
+    sequence:
+      # An unknown level is sent as followup (both channels) and logged, so a
+      # typo never swallows an alert.
+      - variables:
+          asked: "{{ level | default('followup') }}"
+          lvl: "{{ asked if asked in ['now', 'followup', 'digest'] else 'followup' }}"
+          push_data: "{{ phone | default({}, true) }}"
+      - if: "{{ asked != lvl }}"
+        then:
+          - action: system_log.write
+            data:
+              level: warning
+              logger: notify_eero
+              message: "notify_eero: unknown level '{{ asked }}', sent as followup: {{ title }}"
+      - if: "{{ lvl in ['now', 'followup'] }}"
+        then:
+          - action: notify.mobile_app_eeros_iphone_17
+            continue_on_error: true
+            data:
+              title: "{{ title }}"
+              message: "{{ message }}"
+              data: "{{ push_data }}"
+      - if: "{{ lvl in ['followup', 'digest'] }}"
+        then:
+          - action: notify.eero_email
+            continue_on_error: true
+            data:
+              title: "[kodu] {{ title | trim }}"
+              message: |
+                {{ message | trim }}
+
+                --
+                Home Assistant, {{ now().strftime('%d.%m.%Y %H:%M') }} ({{ lvl }})
+                http://homeassistant.tail7c95c3.ts.net:8123/

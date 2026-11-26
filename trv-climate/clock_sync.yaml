@@ -65,12 +65,13 @@ automation:
                | map('regex_replace', '^sensor\.trv_danfoss_(.*)_software_error$', '\\1') | list }}
       - if: "{{ still | count > 0 }}"
         then:
-          - action: notify.mobile_app_eeros_iphone_17
+          - action: script.notify_eero
             data:
+              level: followup
               title: "TRV clock not restored"
               message: >
                 {{ still | join(', ') }} still report an invalid clock after a time
                 write. Check the device in ZHA; the manual write is in DANFOSS.md.
-              data:
+              phone:
                 push:
                   thread-id: heating

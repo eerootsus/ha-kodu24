@@ -128,8 +128,9 @@ automation:
           entity_id: climate.workshop_hvac
         data:
           hvac_mode: "off"
-      - action: notify.mobile_app_eeros_iphone_17
+      - action: script.notify_eero
         data:
+          level: followup
           title: "Workshop heating stopped"
           message: >
             {% if trigger.id == 'unavailable' %}The workshop temperature sensor
@@ -137,6 +138,6 @@ automation:
             temperature report from the workshop sensor for 60 min while heating -
             the sensor may be dead, or the unit is not warming the room.{% endif %}
             Switched the HVAC off; heating resumes once the sensor reports 17 °C or below.
-          data:
+          phone:
             push:
               thread-id: heating

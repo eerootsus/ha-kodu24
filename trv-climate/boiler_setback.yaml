@@ -129,11 +129,12 @@ automation:
           vicare_entry: "{{ config_entry_id('number.vitodens_100_normal_temperature') }}"
       - if: "{{ not (18 <= want <= 24) }}"
         then:
-          - action: notify.mobile_app_eeros_iphone_17
+          - action: script.notify_eero
             data:
+              level: followup
               title: "Boiler setback: {{ want }} °C refused"
               message: "The {{ 'night' if night else 'day' }} room setting helper is {{ want }}, outside 18-24 - not written. Set input_number.boiler_room_{{ 'night' if night else 'day' }}."
-              data:
+              phone:
                 push:
                   thread-id: heating
           - stop: "helper out of range"
@@ -185,15 +186,16 @@ automation:
               {{ states('number.vitodens_100_normal_temperature') | float(0) != want
                  or states('number.vitodens_100_reduced_temperature') | float(0) != want }}
             sequence:
-              - action: notify.mobile_app_eeros_iphone_17
+              - action: script.notify_eero
                 data:
+                  level: followup
                   title: "Boiler setback: room setting not taken"
                   message: >
                     Wanted {{ want }} °C ({{ 'night' if night else 'day' }}), the boiler reports
                     normal {{ states('number.vitodens_100_normal_temperature') }} / reduced
                     {{ states('number.vitodens_100_reduced_temperature') }} after 3 tries.
                     Check ViCare (app / `ha core logs | grep -i vicare`).
-                  data:
+                  phone:
                     push:
                       thread-id: heating
           - conditions: "{{ before | float(0) != want }}"
