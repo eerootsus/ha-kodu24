@@ -718,8 +718,8 @@ automation:
       Nothing schedules it, so it was skipped Oct -> Nov 2026 (67 archives,
       1.08 TB). Decided 2026-11-26: a quarterly reminder, not a cron prune -
       automating it would have the VM lift append-only by itself. A followup,
-      so it waits in the inbox until done. Two steps since 2026-11-27 (a single
-      check took 10.5 h and failed): check slices, then prune.
+      so it waits in the inbox until done. Since 2026-11-27 the segment check
+      runs as a daily cron slice (read-only) and the prune is one command.
     mode: single
     trigger:
       - platform: time
@@ -734,12 +734,13 @@ automation:
           title: Borg prune due (quarterly)
           message: >
             Time for the quarterly prune of the Hetzner borg repo (7 daily,
-            4 weekly, 6 monthly). On alpine-docker, in the daytime: first the
-            segment check in 1 h slices, repeated until the log says
-            "segment check COMPLETE" (borg-prune.sh status shows where it is):
-            setsid nohup /root/bin/borg-prune.sh check </dev/null >/dev/null 2>&1 &
-            then within 14 days the prune itself, the same way with "prune".
-            Log: /var/log/hetzner-borg-prune.log. Procedure: unraid
+            4 weekly, 6 monthly). The segment check runs by itself in daily
+            slices; the prune needs a complete pass from the last 100 days
+            and refuses otherwise (borg-prune.sh status shows it). On
+            alpine-docker, at least 3 h before 03:50:
+            setsid nohup /root/bin/borg-prune.sh prune </dev/null >/dev/null 2>&1 &
+            then read /var/log/hetzner-borg-prune.log (archive check, restore
+            drill, prune, compact, append-only back on). Procedure: unraid
             notes/offsite-backup.md.
           phone:
             tag: borg-prune
