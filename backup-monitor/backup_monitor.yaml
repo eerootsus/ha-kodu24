@@ -376,42 +376,59 @@ automation:
       - condition: template
         value_template: "{{ trigger.json.job in ['media', 'borg', 'flash', 'pool', 'zpool', 'mail', 'immich'] }}"
     action:
-      - service: input_datetime.set_datetime
-        target:
-          entity_id: "input_datetime.backup_{{ trigger.json.job }}_last_seen"
-        data:
-          timestamp: "{{ now().timestamp() }}"
-
-      - service: input_text.set_value
-        target:
-          entity_id: "input_text.backup_{{ trigger.json.job }}_status"
-        data:
-          value: "{{ trigger.json.status }}"
-
+      # 'info' (2026-11-27) is news, not a run's outcome: it touches neither
+      # status nor last_seen, or "borg: info" would read as unhealthy. First
+      # use: the VM's borg-prune.sh saying a full segment check is done and
+      # the repo is ready for its prune.
       - choose:
-          - conditions: "{{ trigger.json.status == 'ok' }}"
-            sequence:
-              - service: input_datetime.set_datetime
-                target:
-                  entity_id: "input_datetime.backup_{{ trigger.json.job }}_last_ok"
-                data:
-                  timestamp: "{{ now().timestamp() }}"
-
-          - conditions: "{{ trigger.json.status == 'fail' }}"
+          - conditions: "{{ trigger.json.status == 'info' }}"
             sequence:
               - action: script.notify_eero
                 data:
                   level: followup
-                  title: "Backup failed: {{ trigger.json.job }}"
+                  title: "Backup: {{ trigger.json.job }}"
                   message: "{{ trigger.json.detail | default('no detail reported', true) }}"
                   phone:
                     push:
-                      interruption-level: time-sensitive
-                    # Same tag replaces the previous alert instead of stacking
-                    # three nights of identical failures on the lock screen.
-                    tag: "backup-{{ trigger.json.job }}"
-        # 'running' falls through deliberately: last_seen is already updated,
-        # which is the entire purpose of that state.
+                      interruption-level: passive
+                    tag: "backup-{{ trigger.json.job }}-info"
+        default:
+          - service: input_datetime.set_datetime
+            target:
+              entity_id: "input_datetime.backup_{{ trigger.json.job }}_last_seen"
+            data:
+              timestamp: "{{ now().timestamp() }}"
+
+          - service: input_text.set_value
+            target:
+              entity_id: "input_text.backup_{{ trigger.json.job }}_status"
+            data:
+              value: "{{ trigger.json.status }}"
+
+          - choose:
+              - conditions: "{{ trigger.json.status == 'ok' }}"
+                sequence:
+                  - service: input_datetime.set_datetime
+                    target:
+                      entity_id: "input_datetime.backup_{{ trigger.json.job }}_last_ok"
+                    data:
+                      timestamp: "{{ now().timestamp() }}"
+
+              - conditions: "{{ trigger.json.status == 'fail' }}"
+                sequence:
+                  - action: script.notify_eero
+                    data:
+                      level: followup
+                      title: "Backup failed: {{ trigger.json.job }}"
+                      message: "{{ trigger.json.detail | default('no detail reported', true) }}"
+                      phone:
+                        push:
+                          interruption-level: time-sensitive
+                        # Same tag replaces the previous alert instead of stacking
+                        # three nights of identical failures on the lock screen.
+                        tag: "backup-{{ trigger.json.job }}"
+            # 'running' falls through deliberately: last_seen is already updated,
+            # which is the entire purpose of that state.
 
   - id: backup_ha_copies
     alias: Backup - HA backup missing a copy
