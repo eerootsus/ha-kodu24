@@ -488,8 +488,15 @@ automation:
                   {{ (now().timestamp() - (state_attr(seen_entity, 'timestamp') | float(0))) / 3600 }}
                 ok_age: >
                   {{ (now().timestamp() - (state_attr(ok_entity, 'timestamp') | float(0))) / 3600 }}
+            # immich is exempt from the 7-day no-ok arm (2026-12-01): its `fail`
+            # already means "no growth in 14 days", so that arm only repeated a
+            # known fail every hour (from the 8th day of someone not taking
+            # photos). The daily fail push and the 09:00 summary still cover it;
+            # the 26 h silence arm still applies.
             - condition: template
-              value_template: "{{ seen_age | float > 26 or ok_age | float > 168 }}"
+              value_template: >
+                {{ seen_age | float > 26
+                   or (repeat.item != 'immich' and ok_age | float > 168) }}
             - action: script.notify_eero
               data:
                 level: followup
